@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">financial-hub-ai</a> &gt; <a href="index.source.html" class="el_package">com.financialhub.exception</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.financialhub.exception;
+
+import com.financialhub.dto.ErrorResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestControllerAdvice
+<span class="fc" id="L18">@Slf4j</span>
+<span class="fc" id="L19">public class GlobalExceptionHandler {</span>
+    
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleResourceNotFound(ResourceNotFoundException ex, WebRequest request) {
+<span class="fc" id="L23">        log.warn(&quot;Resource not found: {}&quot;, ex.getMessage());</span>
+<span class="fc" id="L24">        ErrorResponse errorResponse = new ErrorResponse(&quot;RESOURCE_NOT_FOUND&quot;, ex.getMessage(), request.getDescription(false));</span>
+<span class="fc" id="L25">        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);</span>
+    }
+    
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleIllegalArgument(IllegalArgumentException ex, WebRequest request) {
+<span class="nc" id="L30">        log.warn(&quot;Invalid argument: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L31">        ErrorResponse errorResponse = new ErrorResponse(&quot;INVALID_ARGUMENT&quot;, ex.getMessage(), request.getDescription(false));</span>
+<span class="nc" id="L32">        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);</span>
+    }
+    
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleIllegalState(IllegalStateException ex, WebRequest request) {
+<span class="nc" id="L37">        log.warn(&quot;Invalid state: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L38">        ErrorResponse errorResponse = new ErrorResponse(&quot;INVALID_STATE&quot;, ex.getMessage(), request.getDescription(false));</span>
+<span class="nc" id="L39">        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);</span>
+    }
+    
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleValidationErrors(MethodArgumentNotValidException ex, WebRequest request) {
+<span class="fc" id="L44">        log.warn(&quot;Validation error: {}&quot;, ex.getMessage());</span>
+        
+<span class="fc" id="L46">        Map&lt;String, Object&gt; details = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (FieldError error : ex.getBindingResult().getFieldErrors()) {</span>
+<span class="fc" id="L48">            details.put(error.getField(), error.getDefaultMessage());</span>
+<span class="fc" id="L49">        }</span>
+        
+<span class="fc" id="L51">        ErrorResponse errorResponse = ErrorResponse.builder()</span>
+<span class="fc" id="L52">                .code(&quot;VALIDATION_ERROR&quot;)</span>
+<span class="fc" id="L53">                .message(&quot;Validation failed&quot;)</span>
+<span class="fc" id="L54">                .details(details)</span>
+<span class="fc" id="L55">                .path(request.getDescription(false))</span>
+<span class="fc" id="L56">                .build();</span>
+        
+<span class="fc" id="L58">        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);</span>
+    }
+    
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex, WebRequest request) {
+<span class="nc" id="L63">        log.warn(&quot;File upload size exceeded: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L64">        ErrorResponse errorResponse = new ErrorResponse(&quot;FILE_TOO_LARGE&quot;, &quot;File size exceeds maximum allowed limit&quot;, request.getDescription(false));</span>
+<span class="nc" id="L65">        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(errorResponse);</span>
+    }
+    
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleGenericException(Exception ex, WebRequest request) {
+<span class="nc" id="L70">        log.error(&quot;Unexpected error&quot;, ex);</span>
+<span class="nc" id="L71">        ErrorResponse errorResponse = new ErrorResponse(&quot;INTERNAL_ERROR&quot;, &quot;An unexpected error occurred&quot;, request.getDescription(false));</span>
+<span class="nc" id="L72">        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,6 @@
+com/financialhub/service/CategoryServiceTest.class
+com/financialhub/integration/TransactionIntegrationTest.class
+com/financialhub/service/FileProcessingServiceTest.class
+com/financialhub/integration/FileProcessingIntegrationTest.class
+com/financialhub/service/TransactionServiceTest.class
+com/financialhub/integration/CategoryIntegrationTest.class

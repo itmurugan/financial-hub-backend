@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CategoryController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">financial-hub-ai</a> &gt; <a href="index.source.html" class="el_package">com.financialhub.controller</a> &gt; <span class="el_source">CategoryController.java</span></div><h1>CategoryController.java</h1><pre class="source lang-java linenums">package com.financialhub.controller;
+
+import com.financialhub.dto.CategoryDTO;
+import com.financialhub.entity.Category;
+import com.financialhub.service.CategoryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/categories&quot;)
+@RequiredArgsConstructor
+<span class="fc" id="L22">@Slf4j</span>
+@Tag(name = &quot;Categories&quot;, description = &quot;Category management API&quot;)
+public class CategoryController {
+    
+    private final CategoryService categoryService;
+    
+    @GetMapping
+    @Operation(summary = &quot;Get all categories&quot;, description = &quot;Retrieve all available categories&quot;)
+    public ResponseEntity&lt;List&lt;CategoryDTO&gt;&gt; getAllCategories() {
+<span class="fc" id="L31">        log.info(&quot;GET /api/categories - fetching all categories&quot;);</span>
+<span class="fc" id="L32">        List&lt;CategoryDTO&gt; categories = categoryService.getAllCategories();</span>
+<span class="fc" id="L33">        return ResponseEntity.ok(categories);</span>
+    }
+    
+    @GetMapping(&quot;/{id}&quot;)
+    @Operation(summary = &quot;Get category by ID&quot;, description = &quot;Retrieve a specific category&quot;)
+    public ResponseEntity&lt;CategoryDTO&gt; getCategoryById(
+            @Parameter(description = &quot;Category ID&quot;) @PathVariable UUID id) {
+<span class="fc" id="L40">        log.info(&quot;GET /api/categories/{} - fetching category&quot;, id);</span>
+<span class="fc" id="L41">        CategoryDTO category = categoryService.getCategoryById(id);</span>
+<span class="fc" id="L42">        return ResponseEntity.ok(category);</span>
+    }
+    
+    @GetMapping(&quot;/type/{type}&quot;)
+    @Operation(summary = &quot;Get categories by type&quot;, description = &quot;Retrieve categories filtered by type&quot;)
+    public ResponseEntity&lt;List&lt;CategoryDTO&gt;&gt; getCategoriesByType(
+            @Parameter(description = &quot;Category type&quot;) @PathVariable Category.CategoryType type) {
+<span class="nc" id="L49">        log.info(&quot;GET /api/categories/type/{} - fetching categories by type&quot;, type);</span>
+<span class="nc" id="L50">        List&lt;CategoryDTO&gt; categories = categoryService.getCategoriesByType(type);</span>
+<span class="nc" id="L51">        return ResponseEntity.ok(categories);</span>
+    }
+    
+    @PostMapping
+    @Operation(summary = &quot;Create category&quot;, description = &quot;Create a new category&quot;)
+    public ResponseEntity&lt;CategoryDTO&gt; createCategory(
+            @Valid @RequestBody CategoryDTO categoryDTO) {
+<span class="fc" id="L58">        log.info(&quot;POST /api/categories - creating category: {}&quot;, categoryDTO.getName());</span>
+<span class="fc" id="L59">        CategoryDTO category = categoryService.createCategory(categoryDTO);</span>
+<span class="fc" id="L60">        return ResponseEntity.status(HttpStatus.CREATED).body(category);</span>
+    }
+    
+    @PutMapping(&quot;/{id}&quot;)
+    @Operation(summary = &quot;Update category&quot;, description = &quot;Update an existing category&quot;)
+    public ResponseEntity&lt;CategoryDTO&gt; updateCategory(
+            @Parameter(description = &quot;Category ID&quot;) @PathVariable UUID id,
+            @Valid @RequestBody CategoryDTO categoryDTO) {
+<span class="fc" id="L68">        log.info(&quot;PUT /api/categories/{} - updating category&quot;, id);</span>
+<span class="fc" id="L69">        CategoryDTO category = categoryService.updateCategory(id, categoryDTO);</span>
+<span class="fc" id="L70">        return ResponseEntity.ok(category);</span>
+    }
+    
+    @DeleteMapping(&quot;/{id}&quot;)
+    @Operation(summary = &quot;Delete category&quot;, description = &quot;Delete a category&quot;)
+    public ResponseEntity&lt;Void&gt; deleteCategory(
+            @Parameter(description = &quot;Category ID&quot;) @PathVariable UUID id) {
+<span class="fc" id="L77">        log.info(&quot;DELETE /api/categories/{} - deleting category&quot;, id);</span>
+<span class="fc" id="L78">        categoryService.deleteCategory(id);</span>
+<span class="fc" id="L79">        return ResponseEntity.noContent().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

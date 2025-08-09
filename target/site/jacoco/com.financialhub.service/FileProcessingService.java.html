@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FileProcessingService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">financial-hub-ai</a> &gt; <a href="index.source.html" class="el_package">com.financialhub.service</a> &gt; <span class="el_source">FileProcessingService.java</span></div><h1>FileProcessingService.java</h1><pre class="source lang-java linenums">package com.financialhub.service;
+
+import com.financialhub.dto.TransactionDTO;
+import com.financialhub.entity.Transaction;
+import com.financialhub.entity.UploadedFile;
+import com.financialhub.repository.UploadedFileRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L25">@Slf4j</span>
+public class FileProcessingService {
+    
+    private final UploadedFileRepository uploadedFileRepository;
+    private final GeminiAIService geminiAIService;
+    
+    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+<span class="fc" id="L32">    private static final List&lt;String&gt; ALLOWED_CONTENT_TYPES = List.of(</span>
+            &quot;application/pdf&quot;,
+            &quot;text/csv&quot;,
+            &quot;application/csv&quot;,
+            &quot;text/plain&quot;,
+            &quot;image/jpeg&quot;,
+            &quot;image/png&quot;
+    );
+    
+    @Transactional
+    public UploadedFile saveUploadedFile(MultipartFile file) {
+<span class="fc" id="L43">        log.info(&quot;Saving uploaded file: {}&quot;, file.getOriginalFilename());</span>
+        
+<span class="fc" id="L45">        validateFile(file);</span>
+        
+<span class="fc" id="L47">        UploadedFile uploadedFile = UploadedFile.builder()</span>
+<span class="fc" id="L48">                .fileName(file.getOriginalFilename())</span>
+<span class="fc" id="L49">                .fileType(file.getContentType())</span>
+<span class="fc" id="L50">                .uploadDate(LocalDateTime.now())</span>
+<span class="fc" id="L51">                .status(UploadedFile.FileStatus.PROCESSING)</span>
+<span class="fc" id="L52">                .build();</span>
+        
+<span class="fc" id="L54">        UploadedFile saved = uploadedFileRepository.save(uploadedFile);</span>
+<span class="fc" id="L55">        log.info(&quot;File saved with ID: {}&quot;, saved.getId());</span>
+        
+<span class="fc" id="L57">        return saved;</span>
+    }
+    
+    @Async(&quot;fileProcessingExecutor&quot;)
+    public CompletableFuture&lt;Void&gt; processFileAsync(UUID fileId, MultipartFile file) {
+<span class="fc" id="L62">        log.info(&quot;Starting async processing for file ID: {}&quot;, fileId);</span>
+        
+        try {
+<span class="fc" id="L65">            UploadedFile uploadedFile = uploadedFileRepository.findById(fileId)</span>
+<span class="pc" id="L66">                    .orElseThrow(() -&gt; new RuntimeException(&quot;File not found: &quot; + fileId));</span>
+            
+<span class="nc" id="L68">            String extractedText = extractTextFromFile(file);</span>
+            
+<span class="nc bnc" id="L70" title="All 4 branches missed.">            if (extractedText == null || extractedText.trim().isEmpty()) {</span>
+<span class="nc" id="L71">                updateFileStatus(fileId, UploadedFile.FileStatus.ERROR, &quot;No text could be extracted from file&quot;);</span>
+<span class="nc" id="L72">                return CompletableFuture.completedFuture(null);</span>
+            }
+            
+<span class="nc" id="L75">            List&lt;TransactionDTO&gt; extractedTransactions = geminiAIService</span>
+<span class="nc" id="L76">                    .extractTransactionsFromText(extractedText)</span>
+<span class="nc" id="L77">                    .get();</span>
+            
+<span class="nc" id="L79">            int processedCount = 0;</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">            for (TransactionDTO transactionDTO : extractedTransactions) {</span>
+                try {
+                    // Set source based on file type
+<span class="nc" id="L83">                    transactionDTO.setSource(determineSourceFromContentType(file.getContentType()));</span>
+                    
+                    // Transaction creation will be handled by a separate service
+                    // to avoid circular dependencies
+<span class="nc" id="L87">                    processedCount++;</span>
+<span class="nc" id="L88">                } catch (Exception e) {</span>
+<span class="nc" id="L89">                    log.warn(&quot;Failed to save extracted transaction: {}&quot;, transactionDTO.getDescription(), e);</span>
+<span class="nc" id="L90">                }</span>
+<span class="nc" id="L91">            }</span>
+            
+<span class="nc" id="L93">            updateFileStatus(fileId, UploadedFile.FileStatus.COMPLETED, null);</span>
+<span class="nc" id="L94">            updateProcessedTransactionCount(fileId, processedCount);</span>
+            
+<span class="nc" id="L96">            log.info(&quot;File processing completed for ID: {}. Processed {} transactions&quot;, fileId, processedCount);</span>
+            
+<span class="fc" id="L98">        } catch (Exception e) {</span>
+<span class="fc" id="L99">            log.error(&quot;Error processing file ID: {}&quot;, fileId, e);</span>
+<span class="fc" id="L100">            updateFileStatus(fileId, UploadedFile.FileStatus.ERROR, e.getMessage());</span>
+<span class="nc" id="L101">        }</span>
+        
+<span class="fc" id="L103">        return CompletableFuture.completedFuture(null);</span>
+    }
+    
+    private String extractTextFromFile(MultipartFile file) throws IOException {
+<span class="nc" id="L107">        String contentType = file.getContentType();</span>
+        
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        if (&quot;application/pdf&quot;.equals(contentType)) {</span>
+<span class="nc" id="L110">            return extractTextFromPDF(file);</span>
+<span class="nc bnc" id="L111" title="All 4 branches missed.">        } else if (&quot;text/csv&quot;.equals(contentType) || &quot;application/csv&quot;.equals(contentType)) {</span>
+<span class="nc" id="L112">            return new String(file.getBytes(), StandardCharsets.UTF_8);</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        } else if (&quot;text/plain&quot;.equals(contentType)) {</span>
+<span class="nc" id="L114">            return new String(file.getBytes(), StandardCharsets.UTF_8);</span>
+<span class="nc bnc" id="L115" title="All 4 branches missed.">        } else if (contentType != null &amp;&amp; contentType.startsWith(&quot;image/&quot;)) {</span>
+            // For images, we would need OCR capability
+            // For now, return null to indicate unsupported
+<span class="nc" id="L118">            log.warn(&quot;Image processing not yet implemented for content type: {}&quot;, contentType);</span>
+<span class="nc" id="L119">            return null;</span>
+        }
+        
+<span class="nc" id="L122">        throw new IllegalArgumentException(&quot;Unsupported file type: &quot; + contentType);</span>
+    }
+    
+    private String extractTextFromPDF(MultipartFile file) throws IOException {
+<span class="nc" id="L126">        try (PDDocument document = PDDocument.load(file.getInputStream())) {</span>
+<span class="nc" id="L127">            PDFTextStripper stripper = new PDFTextStripper();</span>
+<span class="nc" id="L128">            return stripper.getText(document);</span>
+        }
+    }
+    
+    private void validateFile(MultipartFile file) {
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (file.isEmpty()) {</span>
+<span class="fc" id="L134">            throw new IllegalArgumentException(&quot;File cannot be empty&quot;);</span>
+        }
+        
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (file.getSize() &gt; MAX_FILE_SIZE) {</span>
+<span class="fc" id="L138">            throw new IllegalArgumentException(&quot;File size exceeds maximum allowed size of &quot; + (MAX_FILE_SIZE / 1024 / 1024) + &quot;MB&quot;);</span>
+        }
+        
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (!ALLOWED_CONTENT_TYPES.contains(file.getContentType())) {</span>
+<span class="fc" id="L142">            throw new IllegalArgumentException(&quot;Unsupported file type: &quot; + file.getContentType());</span>
+        }
+<span class="fc" id="L144">    }</span>
+    
+    private Transaction.TransactionSource determineSourceFromContentType(String contentType) {
+<span class="nc bnc" id="L147" title="All 2 branches missed.">        if (&quot;application/pdf&quot;.equals(contentType)) {</span>
+<span class="nc" id="L148">            return Transaction.TransactionSource.PDF;</span>
+<span class="nc bnc" id="L149" title="All 4 branches missed.">        } else if (&quot;text/csv&quot;.equals(contentType) || &quot;application/csv&quot;.equals(contentType)) {</span>
+<span class="nc" id="L150">            return Transaction.TransactionSource.CSV;</span>
+<span class="nc bnc" id="L151" title="All 4 branches missed.">        } else if (contentType != null &amp;&amp; contentType.startsWith(&quot;image/&quot;)) {</span>
+<span class="nc" id="L152">            return Transaction.TransactionSource.IMAGE;</span>
+        }
+<span class="nc" id="L154">        return Transaction.TransactionSource.MANUAL;</span>
+    }
+    
+    @Transactional
+    private void updateFileStatus(UUID fileId, UploadedFile.FileStatus status, String errorMessage) {
+<span class="fc" id="L159">        uploadedFileRepository.findById(fileId).ifPresent(file -&gt; {</span>
+<span class="nc" id="L160">            file.setStatus(status);</span>
+<span class="nc" id="L161">            file.setErrorMessage(errorMessage);</span>
+<span class="nc" id="L162">            uploadedFileRepository.save(file);</span>
+<span class="nc" id="L163">        });</span>
+<span class="fc" id="L164">    }</span>
+    
+    @Transactional
+    private void updateProcessedTransactionCount(UUID fileId, int count) {
+<span class="nc" id="L168">        uploadedFileRepository.findById(fileId).ifPresent(file -&gt; {</span>
+<span class="nc" id="L169">            file.setProcessedTransactions(count);</span>
+<span class="nc" id="L170">            uploadedFileRepository.save(file);</span>
+<span class="nc" id="L171">        });</span>
+<span class="nc" id="L172">    }</span>
+    
+    @Transactional(readOnly = true)
+    public UploadedFile getFileStatus(UUID fileId) {
+<span class="fc" id="L176">        return uploadedFileRepository.findById(fileId)</span>
+<span class="fc" id="L177">                .orElseThrow(() -&gt; new RuntimeException(&quot;File not found: &quot; + fileId));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

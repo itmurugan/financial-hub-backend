@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UploadedFileMapperImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">financial-hub-ai</a> &gt; <a href="index.source.html" class="el_package">com.financialhub.mapper</a> &gt; <span class="el_source">UploadedFileMapperImpl.java</span></div><h1>UploadedFileMapperImpl.java</h1><pre class="source lang-java linenums">package com.financialhub.mapper;
+
+import com.financialhub.dto.FileUploadResponse;
+import com.financialhub.dto.UploadedFileDTO;
+import com.financialhub.entity.UploadedFile;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.processing.Generated;
+import org.springframework.stereotype.Component;
+
+@Generated(
+    value = &quot;org.mapstruct.ap.MappingProcessor&quot;,
+    date = &quot;2025-08-09T20:34:38+0800&quot;,
+    comments = &quot;version: 1.5.5.Final, compiler: javac, environment: Java 21.0.5 (OpenLogic)&quot;
+)
+@Component
+<span class="fc" id="L17">public class UploadedFileMapperImpl implements UploadedFileMapper {</span>
+
+    @Override
+    public UploadedFileDTO toDto(UploadedFile uploadedFile) {
+<span class="nc bnc" id="L21" title="All 2 branches missed.">        if ( uploadedFile == null ) {</span>
+<span class="nc" id="L22">            return null;</span>
+        }
+
+<span class="nc" id="L25">        UploadedFileDTO.UploadedFileDTOBuilder uploadedFileDTO = UploadedFileDTO.builder();</span>
+
+<span class="nc" id="L27">        uploadedFileDTO.id( uploadedFile.getId() );</span>
+<span class="nc" id="L28">        uploadedFileDTO.fileName( uploadedFile.getFileName() );</span>
+<span class="nc" id="L29">        uploadedFileDTO.fileType( uploadedFile.getFileType() );</span>
+<span class="nc" id="L30">        uploadedFileDTO.uploadDate( uploadedFile.getUploadDate() );</span>
+<span class="nc" id="L31">        uploadedFileDTO.status( uploadedFile.getStatus() );</span>
+<span class="nc" id="L32">        uploadedFileDTO.processedTransactions( uploadedFile.getProcessedTransactions() );</span>
+<span class="nc" id="L33">        uploadedFileDTO.errorMessage( uploadedFile.getErrorMessage() );</span>
+<span class="nc" id="L34">        uploadedFileDTO.createdAt( uploadedFile.getCreatedAt() );</span>
+<span class="nc" id="L35">        uploadedFileDTO.updatedAt( uploadedFile.getUpdatedAt() );</span>
+
+<span class="nc" id="L37">        return uploadedFileDTO.build();</span>
+    }
+
+    @Override
+    public List&lt;UploadedFileDTO&gt; toDtoList(List&lt;UploadedFile&gt; uploadedFiles) {
+<span class="nc bnc" id="L42" title="All 2 branches missed.">        if ( uploadedFiles == null ) {</span>
+<span class="nc" id="L43">            return null;</span>
+        }
+
+<span class="nc" id="L46">        List&lt;UploadedFileDTO&gt; list = new ArrayList&lt;UploadedFileDTO&gt;( uploadedFiles.size() );</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        for ( UploadedFile uploadedFile : uploadedFiles ) {</span>
+<span class="nc" id="L48">            list.add( toDto( uploadedFile ) );</span>
+<span class="nc" id="L49">        }</span>
+
+<span class="nc" id="L51">        return list;</span>
+    }
+
+    @Override
+    public UploadedFile toEntity(UploadedFileDTO uploadedFileDto) {
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        if ( uploadedFileDto == null ) {</span>
+<span class="nc" id="L57">            return null;</span>
+        }
+
+<span class="nc" id="L60">        UploadedFile.UploadedFileBuilder uploadedFile = UploadedFile.builder();</span>
+
+<span class="nc" id="L62">        uploadedFile.fileName( uploadedFileDto.getFileName() );</span>
+<span class="nc" id="L63">        uploadedFile.fileType( uploadedFileDto.getFileType() );</span>
+<span class="nc" id="L64">        uploadedFile.uploadDate( uploadedFileDto.getUploadDate() );</span>
+<span class="nc" id="L65">        uploadedFile.status( uploadedFileDto.getStatus() );</span>
+<span class="nc" id="L66">        uploadedFile.processedTransactions( uploadedFileDto.getProcessedTransactions() );</span>
+<span class="nc" id="L67">        uploadedFile.errorMessage( uploadedFileDto.getErrorMessage() );</span>
+
+<span class="nc" id="L69">        return uploadedFile.build();</span>
+    }
+
+    @Override
+    public void updateEntityFromDto(UploadedFileDTO uploadedFileDto, UploadedFile uploadedFile) {
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        if ( uploadedFileDto == null ) {</span>
+<span class="nc" id="L75">            return;</span>
+        }
+
+<span class="nc bnc" id="L78" title="All 2 branches missed.">        if ( uploadedFileDto.getFileName() != null ) {</span>
+<span class="nc" id="L79">            uploadedFile.setFileName( uploadedFileDto.getFileName() );</span>
+        }
+<span class="nc bnc" id="L81" title="All 2 branches missed.">        if ( uploadedFileDto.getFileType() != null ) {</span>
+<span class="nc" id="L82">            uploadedFile.setFileType( uploadedFileDto.getFileType() );</span>
+        }
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        if ( uploadedFileDto.getUploadDate() != null ) {</span>
+<span class="nc" id="L85">            uploadedFile.setUploadDate( uploadedFileDto.getUploadDate() );</span>
+        }
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if ( uploadedFileDto.getStatus() != null ) {</span>
+<span class="nc" id="L88">            uploadedFile.setStatus( uploadedFileDto.getStatus() );</span>
+        }
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        if ( uploadedFileDto.getProcessedTransactions() != null ) {</span>
+<span class="nc" id="L91">            uploadedFile.setProcessedTransactions( uploadedFileDto.getProcessedTransactions() );</span>
+        }
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if ( uploadedFileDto.getErrorMessage() != null ) {</span>
+<span class="nc" id="L94">            uploadedFile.setErrorMessage( uploadedFileDto.getErrorMessage() );</span>
+        }
+<span class="nc" id="L96">    }</span>
+
+    @Override
+    public FileUploadResponse toFileUploadResponse(UploadedFile uploadedFile) {
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        if ( uploadedFile == null ) {</span>
+<span class="nc" id="L101">            return null;</span>
+        }
+
+<span class="nc" id="L104">        FileUploadResponse.FileUploadResponseBuilder fileUploadResponse = FileUploadResponse.builder();</span>
+
+<span class="nc" id="L106">        fileUploadResponse.fileId( uploadedFile.getId() );</span>
+<span class="nc" id="L107">        fileUploadResponse.fileName( uploadedFile.getFileName() );</span>
+<span class="nc" id="L108">        fileUploadResponse.fileType( uploadedFile.getFileType() );</span>
+<span class="nc" id="L109">        fileUploadResponse.status( uploadedFile.getStatus() );</span>
+<span class="nc" id="L110">        fileUploadResponse.uploadDate( uploadedFile.getUploadDate() );</span>
+
+<span class="nc" id="L112">        fileUploadResponse.message( generateSuccessMessage(uploadedFile) );</span>
+
+<span class="nc" id="L114">        return fileUploadResponse.build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

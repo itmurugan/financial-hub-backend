@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TransactionController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">financial-hub-ai</a> &gt; <a href="index.source.html" class="el_package">com.financialhub.controller</a> &gt; <span class="el_source">TransactionController.java</span></div><h1>TransactionController.java</h1><pre class="source lang-java linenums">package com.financialhub.controller;
+
+import com.financialhub.dto.CreateTransactionRequest;
+import com.financialhub.dto.TransactionDTO;
+import com.financialhub.dto.UpdateTransactionRequest;
+import com.financialhub.entity.Transaction;
+import com.financialhub.service.TransactionService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/transactions&quot;)
+@RequiredArgsConstructor
+<span class="fc" id="L29">@Slf4j</span>
+@Tag(name = &quot;Transactions&quot;, description = &quot;Transaction management API&quot;)
+public class TransactionController {
+    
+    private final TransactionService transactionService;
+    
+    @GetMapping
+    @Operation(summary = &quot;Get all transactions&quot;, description = &quot;Retrieve paginated list of transactions&quot;)
+    public ResponseEntity&lt;Page&lt;TransactionDTO&gt;&gt; getAllTransactions(
+            @PageableDefault(size = 20, sort = &quot;date&quot;) Pageable pageable) {
+<span class="fc" id="L39">        log.info(&quot;GET /api/transactions - fetching all transactions&quot;);</span>
+<span class="fc" id="L40">        Page&lt;TransactionDTO&gt; transactions = transactionService.getAllTransactions(pageable);</span>
+<span class="fc" id="L41">        return ResponseEntity.ok(transactions);</span>
+    }
+    
+    @GetMapping(&quot;/{id}&quot;)
+    @Operation(summary = &quot;Get transaction by ID&quot;, description = &quot;Retrieve a specific transaction&quot;)
+    public ResponseEntity&lt;TransactionDTO&gt; getTransactionById(
+            @Parameter(description = &quot;Transaction ID&quot;) @PathVariable UUID id) {
+<span class="fc" id="L48">        log.info(&quot;GET /api/transactions/{} - fetching transaction&quot;, id);</span>
+<span class="nc" id="L49">        TransactionDTO transaction = transactionService.getTransactionById(id);</span>
+<span class="nc" id="L50">        return ResponseEntity.ok(transaction);</span>
+    }
+    
+    @PostMapping
+    @Operation(summary = &quot;Create transaction&quot;, description = &quot;Create a new transaction&quot;)
+    public ResponseEntity&lt;TransactionDTO&gt; createTransaction(
+            @Valid @RequestBody CreateTransactionRequest request) {
+<span class="fc" id="L57">        log.info(&quot;POST /api/transactions - creating transaction: {}&quot;, request.getDescription());</span>
+<span class="fc" id="L58">        TransactionDTO transaction = transactionService.createTransaction(request);</span>
+<span class="fc" id="L59">        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);</span>
+    }
+    
+    @PutMapping(&quot;/{id}&quot;)
+    @Operation(summary = &quot;Update transaction&quot;, description = &quot;Update an existing transaction&quot;)
+    public ResponseEntity&lt;TransactionDTO&gt; updateTransaction(
+            @Parameter(description = &quot;Transaction ID&quot;) @PathVariable UUID id,
+            @Valid @RequestBody UpdateTransactionRequest request) {
+<span class="nc" id="L67">        log.info(&quot;PUT /api/transactions/{} - updating transaction&quot;, id);</span>
+<span class="nc" id="L68">        TransactionDTO transaction = transactionService.updateTransaction(id, request);</span>
+<span class="nc" id="L69">        return ResponseEntity.ok(transaction);</span>
+    }
+    
+    @DeleteMapping(&quot;/{id}&quot;)
+    @Operation(summary = &quot;Delete transaction&quot;, description = &quot;Delete a transaction&quot;)
+    public ResponseEntity&lt;Void&gt; deleteTransaction(
+            @Parameter(description = &quot;Transaction ID&quot;) @PathVariable UUID id) {
+<span class="nc" id="L76">        log.info(&quot;DELETE /api/transactions/{} - deleting transaction&quot;, id);</span>
+<span class="nc" id="L77">        transactionService.deleteTransaction(id);</span>
+<span class="nc" id="L78">        return ResponseEntity.noContent().build();</span>
+    }
+    
+    @GetMapping(&quot;/search&quot;)
+    @Operation(summary = &quot;Search transactions&quot;, description = &quot;Search transactions by description or merchant&quot;)
+    public ResponseEntity&lt;Page&lt;TransactionDTO&gt;&gt; searchTransactions(
+            @Parameter(description = &quot;Search term&quot;) @RequestParam String q,
+            @PageableDefault(size = 20, sort = &quot;date&quot;) Pageable pageable) {
+<span class="nc" id="L86">        log.info(&quot;GET /api/transactions/search?q={}&quot;, q);</span>
+<span class="nc" id="L87">        Page&lt;TransactionDTO&gt; transactions = transactionService.searchTransactions(q, pageable);</span>
+<span class="nc" id="L88">        return ResponseEntity.ok(transactions);</span>
+    }
+    
+    @GetMapping(&quot;/filter&quot;)
+    @Operation(summary = &quot;Filter transactions&quot;, description = &quot;Filter transactions by date range and type&quot;)
+    public ResponseEntity&lt;Page&lt;TransactionDTO&gt;&gt; filterTransactions(
+            @Parameter(description = &quot;Start date&quot;) @RequestParam(required = false) 
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @Parameter(description = &quot;End date&quot;) @RequestParam(required = false) 
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @Parameter(description = &quot;Transaction type&quot;) @RequestParam(required = false) 
+            Transaction.TransactionType type,
+            @PageableDefault(size = 20, sort = &quot;date&quot;) Pageable pageable) {
+        
+<span class="nc" id="L102">        log.info(&quot;GET /api/transactions/filter - startDate: {}, endDate: {}, type: {}&quot;, startDate, endDate, type);</span>
+        
+        Page&lt;TransactionDTO&gt; transactions;
+<span class="nc bnc" id="L105" title="All 4 branches missed.">        if (startDate != null &amp;&amp; endDate != null) {</span>
+<span class="nc" id="L106">            transactions = transactionService.getTransactionsByDateRange(startDate, endDate, pageable);</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        } else if (type != null) {</span>
+<span class="nc" id="L108">            transactions = transactionService.getTransactionsByType(type, pageable);</span>
+        } else {
+<span class="nc" id="L110">            transactions = transactionService.getAllTransactions(pageable);</span>
+        }
+        
+<span class="nc" id="L113">        return ResponseEntity.ok(transactions);</span>
+    }
+    
+    @GetMapping(&quot;/totals&quot;)
+    @Operation(summary = &quot;Get transaction totals&quot;, description = &quot;Get total amounts by type and date range&quot;)
+    public ResponseEntity&lt;BigDecimal&gt; getTransactionTotals(
+            @Parameter(description = &quot;Transaction type&quot;) @RequestParam Transaction.TransactionType type,
+            @Parameter(description = &quot;Start date&quot;) @RequestParam 
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @Parameter(description = &quot;End date&quot;) @RequestParam 
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        
+<span class="nc" id="L125">        log.info(&quot;GET /api/transactions/totals - type: {}, period: {} to {}&quot;, type, startDate, endDate);</span>
+<span class="nc" id="L126">        BigDecimal total = transactionService.getTotalByTypeAndDateRange(type, startDate, endDate);</span>
+<span class="nc" id="L127">        return ResponseEntity.ok(total);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

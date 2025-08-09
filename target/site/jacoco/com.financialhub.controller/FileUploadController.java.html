@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FileUploadController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">financial-hub-ai</a> &gt; <a href="index.source.html" class="el_package">com.financialhub.controller</a> &gt; <span class="el_source">FileUploadController.java</span></div><h1>FileUploadController.java</h1><pre class="source lang-java linenums">package com.financialhub.controller;
+
+import com.financialhub.dto.ErrorResponse;
+import com.financialhub.entity.UploadedFile;
+import com.financialhub.service.FileProcessingService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/files&quot;)
+@RequiredArgsConstructor
+<span class="fc" id="L22">@Slf4j</span>
+@Tag(name = &quot;File Upload&quot;, description = &quot;File upload and processing API&quot;)
+public class FileUploadController {
+    
+    private final FileProcessingService fileProcessingService;
+    
+    @PostMapping(&quot;/upload&quot;)
+    @Operation(summary = &quot;Upload file&quot;, description = &quot;Upload and process financial documents&quot;)
+    public ResponseEntity&lt;?&gt; uploadFile(
+            @Parameter(description = &quot;File to upload&quot;) @RequestParam(&quot;file&quot;) MultipartFile file) {
+        
+<span class="fc" id="L33">        log.info(&quot;POST /api/files/upload - uploading file: {}&quot;, file.getOriginalFilename());</span>
+        
+        try {
+<span class="fc" id="L36">            UploadedFile uploadedFile = fileProcessingService.saveUploadedFile(file);</span>
+            
+            // Start async processing
+<span class="fc" id="L39">            fileProcessingService.processFileAsync(uploadedFile.getId(), file);</span>
+            
+<span class="fc" id="L41">            Map&lt;String, Object&gt; response = Map.of(</span>
+<span class="fc" id="L42">                &quot;id&quot;, uploadedFile.getId(),</span>
+<span class="fc" id="L43">                &quot;fileName&quot;, uploadedFile.getFileName(),</span>
+<span class="fc" id="L44">                &quot;fileType&quot;, uploadedFile.getFileType(),</span>
+<span class="fc" id="L45">                &quot;status&quot;, uploadedFile.getStatus(),</span>
+<span class="fc" id="L46">                &quot;uploadDate&quot;, uploadedFile.getUploadDate(),</span>
+                &quot;message&quot;, &quot;File uploaded successfully and processing started&quot;
+            );
+            
+<span class="fc" id="L50">            return ResponseEntity.status(HttpStatus.CREATED).body(response);</span>
+            
+<span class="fc" id="L52">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L53">            log.warn(&quot;File upload validation failed: {}&quot;, e.getMessage());</span>
+<span class="fc" id="L54">            ErrorResponse errorResponse = new ErrorResponse(&quot;VALIDATION_ERROR&quot;, e.getMessage());</span>
+<span class="fc" id="L55">            return ResponseEntity.badRequest().body(errorResponse);</span>
+            
+<span class="nc" id="L57">        } catch (Exception e) {</span>
+<span class="nc" id="L58">            log.error(&quot;Unexpected error during file upload&quot;, e);</span>
+<span class="nc" id="L59">            ErrorResponse errorResponse = new ErrorResponse(&quot;UPLOAD_ERROR&quot;, &quot;Failed to upload file&quot;);</span>
+<span class="nc" id="L60">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);</span>
+        }
+    }
+    
+    @GetMapping(&quot;/{id}/status&quot;)
+    @Operation(summary = &quot;Get file status&quot;, description = &quot;Check the processing status of an uploaded file&quot;)
+    public ResponseEntity&lt;?&gt; getFileStatus(
+            @Parameter(description = &quot;File ID&quot;) @PathVariable UUID id) {
+        
+<span class="fc" id="L69">        log.info(&quot;GET /api/files/{}/status - checking file status&quot;, id);</span>
+        
+        try {
+<span class="fc" id="L72">            UploadedFile file = fileProcessingService.getFileStatus(id);</span>
+            
+<span class="fc" id="L74">            Map&lt;String, Object&gt; response = Map.of(</span>
+<span class="fc" id="L75">                &quot;id&quot;, file.getId(),</span>
+<span class="fc" id="L76">                &quot;fileName&quot;, file.getFileName(),</span>
+<span class="fc" id="L77">                &quot;fileType&quot;, file.getFileType(),</span>
+<span class="fc" id="L78">                &quot;status&quot;, file.getStatus(),</span>
+<span class="fc" id="L79">                &quot;uploadDate&quot;, file.getUploadDate(),</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">                &quot;processedTransactions&quot;, file.getProcessedTransactions() != null ? file.getProcessedTransactions() : 0,</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">                &quot;errorMessage&quot;, file.getErrorMessage() != null ? file.getErrorMessage() : &quot;&quot;</span>
+            );
+            
+<span class="fc" id="L84">            return ResponseEntity.ok(response);</span>
+            
+<span class="fc" id="L86">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L87">            log.warn(&quot;File not found: {}&quot;, id);</span>
+<span class="fc" id="L88">            ErrorResponse errorResponse = new ErrorResponse(&quot;NOT_FOUND&quot;, &quot;File not found with ID: &quot; + id);</span>
+<span class="fc" id="L89">            return ResponseEntity.notFound().build();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

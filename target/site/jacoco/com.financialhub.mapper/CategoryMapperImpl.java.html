@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CategoryMapperImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">financial-hub-ai</a> &gt; <a href="index.source.html" class="el_package">com.financialhub.mapper</a> &gt; <span class="el_source">CategoryMapperImpl.java</span></div><h1>CategoryMapperImpl.java</h1><pre class="source lang-java linenums">package com.financialhub.mapper;
+
+import com.financialhub.dto.CategoryDTO;
+import com.financialhub.entity.Category;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.processing.Generated;
+import org.springframework.stereotype.Component;
+
+@Generated(
+    value = &quot;org.mapstruct.ap.MappingProcessor&quot;,
+    date = &quot;2025-08-09T20:34:37+0800&quot;,
+    comments = &quot;version: 1.5.5.Final, compiler: javac, environment: Java 21.0.5 (OpenLogic)&quot;
+)
+@Component
+<span class="fc" id="L16">public class CategoryMapperImpl implements CategoryMapper {</span>
+
+    @Override
+    public CategoryDTO toDTO(Category category) {
+<span class="pc bpc" id="L20" title="1 of 2 branches missed.">        if ( category == null ) {</span>
+<span class="nc" id="L21">            return null;</span>
+        }
+
+<span class="fc" id="L24">        CategoryDTO.CategoryDTOBuilder categoryDTO = CategoryDTO.builder();</span>
+
+<span class="fc" id="L26">        categoryDTO.id( category.getId() );</span>
+<span class="fc" id="L27">        categoryDTO.name( category.getName() );</span>
+<span class="fc" id="L28">        categoryDTO.color( category.getColor() );</span>
+<span class="fc" id="L29">        categoryDTO.type( category.getType() );</span>
+<span class="fc" id="L30">        categoryDTO.createdAt( category.getCreatedAt() );</span>
+<span class="fc" id="L31">        categoryDTO.updatedAt( category.getUpdatedAt() );</span>
+
+<span class="fc" id="L33">        return categoryDTO.build();</span>
+    }
+
+    @Override
+    public List&lt;CategoryDTO&gt; toDTOList(List&lt;Category&gt; categories) {
+<span class="pc bpc" id="L38" title="1 of 2 branches missed.">        if ( categories == null ) {</span>
+<span class="nc" id="L39">            return null;</span>
+        }
+
+<span class="fc" id="L42">        List&lt;CategoryDTO&gt; list = new ArrayList&lt;CategoryDTO&gt;( categories.size() );</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        for ( Category category : categories ) {</span>
+<span class="fc" id="L44">            list.add( toDTO( category ) );</span>
+<span class="fc" id="L45">        }</span>
+
+<span class="fc" id="L47">        return list;</span>
+    }
+
+    @Override
+    public Category toEntity(CategoryDTO categoryDTO) {
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        if ( categoryDTO == null ) {</span>
+<span class="nc" id="L53">            return null;</span>
+        }
+
+<span class="fc" id="L56">        Category.CategoryBuilder category = Category.builder();</span>
+
+<span class="fc" id="L58">        category.name( categoryDTO.getName() );</span>
+<span class="fc" id="L59">        category.color( categoryDTO.getColor() );</span>
+<span class="fc" id="L60">        category.type( categoryDTO.getType() );</span>
+
+<span class="fc" id="L62">        return category.build();</span>
+    }
+
+    @Override
+    public void updateEntityFromDTO(CategoryDTO categoryDTO, Category category) {
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if ( categoryDTO == null ) {</span>
+<span class="nc" id="L68">            return;</span>
+        }
+
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        if ( categoryDTO.getName() != null ) {</span>
+<span class="fc" id="L72">            category.setName( categoryDTO.getName() );</span>
+        }
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">        if ( categoryDTO.getColor() != null ) {</span>
+<span class="fc" id="L75">            category.setColor( categoryDTO.getColor() );</span>
+        }
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if ( categoryDTO.getType() != null ) {</span>
+<span class="fc" id="L78">            category.setType( categoryDTO.getType() );</span>
+        }
+<span class="fc" id="L80">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GeminiAIService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">financial-hub-ai</a> &gt; <a href="index.source.html" class="el_package">com.financialhub.service</a> &gt; <span class="el_source">GeminiAIService.java</span></div><h1>GeminiAIService.java</h1><pre class="source lang-java linenums">package com.financialhub.service;
+
+import com.financialhub.dto.TransactionDTO;
+import com.financialhub.entity.Transaction;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L25">@Slf4j</span>
+public class GeminiAIService {
+    
+    @Value(&quot;${gemini.api.key}&quot;)
+    private String apiKey;
+    
+    @Value(&quot;${gemini.api.model:gemini-1.5-flash}&quot;)
+    private String model;
+    
+    private final RestTemplate restTemplate = new RestTemplate();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    
+    @Async(&quot;aiProcessingExecutor&quot;)
+    public CompletableFuture&lt;List&lt;TransactionDTO&gt;&gt; extractTransactionsFromText(String text) {
+<span class="nc" id="L39">        log.info(&quot;Starting AI extraction from text (length: {})&quot;, text.length());</span>
+        
+        try {
+<span class="nc" id="L42">            String prompt = buildExtractionPrompt(text);</span>
+<span class="nc" id="L43">            String response = callGeminiAPI(prompt);</span>
+<span class="nc" id="L44">            List&lt;TransactionDTO&gt; transactions = parseTransactionsFromResponse(response);</span>
+            
+<span class="nc" id="L46">            log.info(&quot;Successfully extracted {} transactions from text&quot;, transactions.size());</span>
+<span class="nc" id="L47">            return CompletableFuture.completedFuture(transactions);</span>
+            
+<span class="nc" id="L49">        } catch (Exception e) {</span>
+<span class="nc" id="L50">            log.error(&quot;Error extracting transactions from text&quot;, e);</span>
+<span class="nc" id="L51">            return CompletableFuture.completedFuture(new ArrayList&lt;&gt;());</span>
+        }
+    }
+    
+    @Async(&quot;aiProcessingExecutor&quot;)
+    public CompletableFuture&lt;String&gt; categorizeTransaction(String description, String merchant) {
+<span class="nc" id="L57">        log.debug(&quot;Categorizing transaction: {} - {}&quot;, description, merchant);</span>
+        
+        try {
+<span class="nc" id="L60">            String prompt = buildCategorizationPrompt(description, merchant);</span>
+<span class="nc" id="L61">            String response = callGeminiAPI(prompt);</span>
+            
+<span class="nc" id="L63">            String category = parseCategorizationResponse(response);</span>
+<span class="nc" id="L64">            log.debug(&quot;AI categorized '{}' as '{}'&quot;, description, category);</span>
+            
+<span class="nc" id="L66">            return CompletableFuture.completedFuture(category);</span>
+            
+<span class="nc" id="L68">        } catch (Exception e) {</span>
+<span class="nc" id="L69">            log.error(&quot;Error categorizing transaction: {}&quot;, description, e);</span>
+<span class="nc" id="L70">            return CompletableFuture.completedFuture(&quot;Other&quot;);</span>
+        }
+    }
+    
+    @Async(&quot;aiProcessingExecutor&quot;)
+    public CompletableFuture&lt;List&lt;String&gt;&gt; generateInsights(List&lt;TransactionDTO&gt; transactions) {
+<span class="nc" id="L76">        log.info(&quot;Generating AI insights for {} transactions&quot;, transactions.size());</span>
+        
+        try {
+<span class="nc" id="L79">            String prompt = buildInsightsPrompt(transactions);</span>
+<span class="nc" id="L80">            String response = callGeminiAPI(prompt);</span>
+<span class="nc" id="L81">            List&lt;String&gt; insights = parseInsightsResponse(response);</span>
+            
+<span class="nc" id="L83">            log.info(&quot;Generated {} insights&quot;, insights.size());</span>
+<span class="nc" id="L84">            return CompletableFuture.completedFuture(insights);</span>
+            
+<span class="nc" id="L86">        } catch (Exception e) {</span>
+<span class="nc" id="L87">            log.error(&quot;Error generating insights&quot;, e);</span>
+<span class="nc" id="L88">            return CompletableFuture.completedFuture(new ArrayList&lt;&gt;());</span>
+        }
+    }
+    
+    private String callGeminiAPI(String prompt) {
+<span class="nc" id="L93">        String url = &quot;https://generativelanguage.googleapis.com/v1beta/models/&quot; + model + &quot;:generateContent?key=&quot; + apiKey;</span>
+        
+<span class="nc" id="L95">        HttpHeaders headers = new HttpHeaders();</span>
+<span class="nc" id="L96">        headers.setContentType(MediaType.APPLICATION_JSON);</span>
+        
+<span class="nc" id="L98">        Map&lt;String, Object&gt; requestBody = Map.of(</span>
+<span class="nc" id="L99">            &quot;contents&quot;, List.of(</span>
+<span class="nc" id="L100">                Map.of(&quot;parts&quot;, List.of(</span>
+<span class="nc" id="L101">                    Map.of(&quot;text&quot;, prompt)</span>
+                ))
+            ),
+<span class="nc" id="L104">            &quot;generationConfig&quot;, Map.of(</span>
+<span class="nc" id="L105">                &quot;temperature&quot;, 0.1,</span>
+<span class="nc" id="L106">                &quot;maxOutputTokens&quot;, 2048</span>
+            )
+        );
+        
+<span class="nc" id="L110">        HttpEntity&lt;Map&lt;String, Object&gt;&gt; request = new HttpEntity&lt;&gt;(requestBody, headers);</span>
+<span class="nc" id="L111">        ResponseEntity&lt;Map&gt; response = restTemplate.postForEntity(url, request, Map.class);</span>
+        
+<span class="nc bnc" id="L113" title="All 4 branches missed.">        if (response.getStatusCode() == HttpStatus.OK &amp;&amp; response.getBody() != null) {</span>
+<span class="nc" id="L114">            Map&lt;String, Object&gt; responseBody = response.getBody();</span>
+<span class="nc" id="L115">            List&lt;Map&lt;String, Object&gt;&gt; candidates = (List&lt;Map&lt;String, Object&gt;&gt;) responseBody.get(&quot;candidates&quot;);</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">            if (!candidates.isEmpty()) {</span>
+<span class="nc" id="L117">                Map&lt;String, Object&gt; content = (Map&lt;String, Object&gt;) candidates.get(0).get(&quot;content&quot;);</span>
+<span class="nc" id="L118">                List&lt;Map&lt;String, Object&gt;&gt; parts = (List&lt;Map&lt;String, Object&gt;&gt;) content.get(&quot;parts&quot;);</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">                if (!parts.isEmpty()) {</span>
+<span class="nc" id="L120">                    return (String) parts.get(0).get(&quot;text&quot;);</span>
+                }
+            }
+        }
+        
+<span class="nc" id="L125">        throw new RuntimeException(&quot;Failed to get response from Gemini API&quot;);</span>
+    }
+    
+    private String buildExtractionPrompt(String text) {
+<span class="nc" id="L129">        return &quot;&quot;&quot;</span>
+            Extract all financial transactions from the following text. Return only a JSON array of transactions with this exact format:
+            [
+              {
+                &quot;date&quot;: &quot;YYYY-MM-DD&quot;,
+                &quot;description&quot;: &quot;transaction description&quot;,
+                &quot;amount&quot;: 123.45,
+                &quot;type&quot;: &quot;INCOME or EXPENSE&quot;,
+                &quot;merchant&quot;: &quot;merchant name or null&quot;
+              }
+            ]
+            
+            Rules:
+            - Only extract clear, valid transactions
+            - Amounts should be positive numbers
+            - Dates must be in YYYY-MM-DD format
+            - Type should be INCOME or EXPENSE
+            - If no merchant is clear, use null
+            - Return empty array if no transactions found
+            
+            Text to analyze:
+            &quot;&quot;&quot; + text;
+    }
+    
+    private String buildCategorizationPrompt(String description, String merchant) {
+<span class="nc bnc" id="L154" title="All 2 branches missed.">        String merchantInfo = merchant != null ? &quot; at &quot; + merchant : &quot;&quot;;</span>
+<span class="nc" id="L155">        return &quot;&quot;&quot;</span>
+            Categorize this transaction: &quot;%s&quot;%s
+            
+            Choose the BEST category from this list:
+            - Groceries
+            - Transportation  
+            - Entertainment
+            - Bills &amp; Utilities
+            - Shopping
+            - Food &amp; Dining
+            - Healthcare
+            - Education
+            - Travel
+            - Home &amp; Garden
+            - Insurance
+            - Personal Care
+            - Salary
+            - Freelance
+            - Investment
+            - Business
+            - Gift
+            - Refund
+            - Other
+            
+            Return only the category name, nothing else.
+<span class="nc" id="L180">            &quot;&quot;&quot;.formatted(description, merchantInfo);</span>
+    }
+    
+    private String buildInsightsPrompt(List&lt;TransactionDTO&gt; transactions) {
+<span class="nc" id="L184">        StringBuilder prompt = new StringBuilder();</span>
+<span class="nc" id="L185">        prompt.append(&quot;Analyze these financial transactions and provide 3-5 actionable insights:\n\n&quot;);</span>
+        
+<span class="nc bnc" id="L187" title="All 2 branches missed.">        for (TransactionDTO transaction : transactions.subList(0, Math.min(50, transactions.size()))) {</span>
+<span class="nc" id="L188">            prompt.append(String.format(&quot;- %s: $%.2f (%s) [%s]\n&quot;, </span>
+<span class="nc" id="L189">                transaction.getDate(), </span>
+<span class="nc" id="L190">                transaction.getAmount(), </span>
+<span class="nc" id="L191">                transaction.getType(),</span>
+<span class="nc" id="L192">                transaction.getCategory().getName()));</span>
+<span class="nc" id="L193">        }</span>
+        
+<span class="nc" id="L195">        prompt.append(&quot;\nProvide insights about spending patterns, trends, and recommendations. Return as JSON array of strings.&quot;);</span>
+<span class="nc" id="L196">        return prompt.toString();</span>
+    }
+    
+    private List&lt;TransactionDTO&gt; parseTransactionsFromResponse(String response) {
+        try {
+<span class="nc" id="L201">            String jsonPart = extractJsonFromResponse(response);</span>
+<span class="nc" id="L202">            List&lt;Map&lt;String, Object&gt;&gt; rawTransactions = objectMapper.readValue(jsonPart, new TypeReference&lt;&gt;() {});</span>
+            
+<span class="nc" id="L204">            List&lt;TransactionDTO&gt; transactions = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">            for (Map&lt;String, Object&gt; raw : rawTransactions) {</span>
+                try {
+<span class="nc" id="L207">                    TransactionDTO transaction = TransactionDTO.builder()</span>
+<span class="nc" id="L208">                            .date(LocalDate.parse((String) raw.get(&quot;date&quot;), DateTimeFormatter.ISO_LOCAL_DATE))</span>
+<span class="nc" id="L209">                            .description((String) raw.get(&quot;description&quot;))</span>
+<span class="nc" id="L210">                            .amount(new BigDecimal(raw.get(&quot;amount&quot;).toString()))</span>
+<span class="nc" id="L211">                            .type(Transaction.TransactionType.valueOf((String) raw.get(&quot;type&quot;)))</span>
+<span class="nc" id="L212">                            .merchant((String) raw.get(&quot;merchant&quot;))</span>
+<span class="nc" id="L213">                            .source(Transaction.TransactionSource.PDF)</span>
+<span class="nc" id="L214">                            .build();</span>
+<span class="nc" id="L215">                    transactions.add(transaction);</span>
+<span class="nc" id="L216">                } catch (Exception e) {</span>
+<span class="nc" id="L217">                    log.warn(&quot;Failed to parse transaction: {}&quot;, raw, e);</span>
+<span class="nc" id="L218">                }</span>
+<span class="nc" id="L219">            }</span>
+            
+<span class="nc" id="L221">            return transactions;</span>
+<span class="nc" id="L222">        } catch (Exception e) {</span>
+<span class="nc" id="L223">            log.error(&quot;Failed to parse transactions from AI response&quot;, e);</span>
+<span class="nc" id="L224">            return new ArrayList&lt;&gt;();</span>
+        }
+    }
+    
+    private String parseCategorizationResponse(String response) {
+<span class="nc" id="L229">        return response.trim().replaceAll(&quot;[\&quot;']&quot;, &quot;&quot;);</span>
+    }
+    
+    private List&lt;String&gt; parseInsightsResponse(String response) {
+        try {
+<span class="nc" id="L234">            String jsonPart = extractJsonFromResponse(response);</span>
+<span class="nc" id="L235">            return objectMapper.readValue(jsonPart, new TypeReference&lt;&gt;() {});</span>
+<span class="nc" id="L236">        } catch (Exception e) {</span>
+<span class="nc" id="L237">            log.error(&quot;Failed to parse insights from AI response&quot;, e);</span>
+<span class="nc" id="L238">            return List.of(&quot;Unable to generate insights at this time.&quot;);</span>
+        }
+    }
+    
+    private String extractJsonFromResponse(String response) {
+<span class="nc" id="L243">        int startIndex = response.indexOf('[');</span>
+<span class="nc" id="L244">        int endIndex = response.lastIndexOf(']');</span>
+<span class="nc bnc" id="L245" title="All 6 branches missed.">        if (startIndex != -1 &amp;&amp; endIndex != -1 &amp;&amp; endIndex &gt; startIndex) {</span>
+<span class="nc" id="L246">            return response.substring(startIndex, endIndex + 1);</span>
+        }
+<span class="nc" id="L248">        return response.trim();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

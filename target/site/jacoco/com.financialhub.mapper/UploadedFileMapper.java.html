@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UploadedFileMapper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">financial-hub-ai</a> &gt; <a href="index.source.html" class="el_package">com.financialhub.mapper</a> &gt; <span class="el_source">UploadedFileMapper.java</span></div><h1>UploadedFileMapper.java</h1><pre class="source lang-java linenums">package com.financialhub.mapper;
+
+import com.financialhub.dto.FileUploadResponse;
+import com.financialhub.dto.UploadedFileDTO;
+import com.financialhub.entity.UploadedFile;
+import org.mapstruct.*;
+
+import java.util.List;
+
+@Mapper(componentModel = &quot;spring&quot;)
+public interface UploadedFileMapper {
+    
+    /**
+     * Maps UploadedFile entity to UploadedFileDTO
+     */
+    UploadedFileDTO toDto(UploadedFile uploadedFile);
+    
+    /**
+     * Maps list of UploadedFile entities to list of UploadedFileDTOs
+     */
+    List&lt;UploadedFileDTO&gt; toDtoList(List&lt;UploadedFile&gt; uploadedFiles);
+    
+    /**
+     * Maps UploadedFileDTO to UploadedFile entity
+     * Used primarily for create operations
+     */
+    @Mapping(target = &quot;id&quot;, ignore = true)
+    @Mapping(target = &quot;createdAt&quot;, ignore = true)
+    @Mapping(target = &quot;updatedAt&quot;, ignore = true)
+    UploadedFile toEntity(UploadedFileDTO uploadedFileDto);
+    
+    /**
+     * Updates existing UploadedFile entity from UploadedFileDTO
+     * Null values in DTO are ignored (don't override existing values)
+     */
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = &quot;id&quot;, ignore = true)
+    @Mapping(target = &quot;createdAt&quot;, ignore = true)
+    @Mapping(target = &quot;updatedAt&quot;, ignore = true)
+    void updateEntityFromDto(UploadedFileDTO uploadedFileDto, @MappingTarget UploadedFile uploadedFile);
+    
+    /**
+     * Maps UploadedFile entity to FileUploadResponse
+     * Includes custom mapping for fileId and message fields
+     */
+    @Mapping(target = &quot;fileId&quot;, source = &quot;id&quot;)
+    @Mapping(target = &quot;message&quot;, expression = &quot;java(generateSuccessMessage(uploadedFile))&quot;)
+    FileUploadResponse toFileUploadResponse(UploadedFile uploadedFile);
+    
+    /**
+     * Custom method to generate success message for file upload response
+     */
+    default String generateSuccessMessage(UploadedFile uploadedFile) {
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        if (uploadedFile.getStatus() == UploadedFile.FileStatus.COMPLETED) {</span>
+<span class="nc" id="L55">            return String.format(&quot;File '%s' uploaded and processed successfully. %d transactions processed.&quot;, </span>
+<span class="nc" id="L56">                    uploadedFile.getFileName(), </span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">                    uploadedFile.getProcessedTransactions() != null ? uploadedFile.getProcessedTransactions() : 0);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        } else if (uploadedFile.getStatus() == UploadedFile.FileStatus.ERROR) {</span>
+<span class="nc" id="L59">            return String.format(&quot;File '%s' upload failed: %s&quot;, </span>
+<span class="nc" id="L60">                    uploadedFile.getFileName(), </span>
+<span class="nc" id="L61">                    uploadedFile.getErrorMessage());</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        } else if (uploadedFile.getStatus() == UploadedFile.FileStatus.PROCESSING) {</span>
+<span class="nc" id="L63">            return String.format(&quot;File '%s' is being processed.&quot;, uploadedFile.getFileName());</span>
+        } else {
+<span class="nc" id="L65">            return String.format(&quot;File '%s' uploaded successfully.&quot;, uploadedFile.getFileName());</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
